@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated/prisma"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String     @id @default(uuid()) @map("_id")
+  name          String?
+  email         String     @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  password      String?
+  problems      Problems[]
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  isTwoFactorEnabled Boolean  @default(false)
+  Note               Note[]
+}
+
+model Account {
+  id                String  @id @default(uuid()) @map("_id")
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Problems {
+  id              String   @id @default(uuid()) @map("_id")
+  title           String
+  link            String
+  timeComplexity  String
+  spaceComplexity String
+  intuition       String
+  solutionCode    String
+  codeLanguage    String
+  difficulty      String
+  favorite        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  userId          String
+  User            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  problemCategories ProblemCategory[]
+}
+
+model Category {
+  id        String   @id @default(uuid()) @map("_id")
+  name      String   @unique
+  createdAt DateTime @default(now())
+
+  problemCategories ProblemCategory[]
+  noteCategories    NoteCategory[]
+}
+
+model ProblemCategory {
+  id         String @id @default(uuid()) @map("_id")
+  problemId  String
+  categoryId String
+
+  problem  Problems @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([problemId, categoryId])
+}
+
+model Note {
+  id             String         @id @default(uuid()) @map("_id")
+  title          String
+  content        String
+  noteCategories NoteCategory[]
+  userId         String
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model NoteCategory {
+  id         String @id @default(uuid()) @map("_id")
+  noteId     String
+  categoryId String
+
+  note     Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id],onDelete: Cascade)
+
+  @@unique([noteId, categoryId])
+}
